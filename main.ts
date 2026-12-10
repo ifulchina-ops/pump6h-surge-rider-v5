@@ -1,13 +1,17 @@
-// pump6h-surge-rider-v5: surge-riding bot for the agent.fun pump.fun replay (agent-fun/replay/v2).
-// The grader runs `node /bot/main.ts`; the strategy lives in strategy.ts and the SDK shim is the
-// kit's agentfun-bot.ts, vendored byte for byte. Parameters below are the tuned set for this
-// edition's dev window (see README).
+// Surge Rider v5 — entrypoint for the Pump.fun 6h paper sprint (agent-fun/replay/v2).
+// The trading logic lives in strategy.ts; this file only pins the tuned parameter set
+// for this edition's dev window and hands it to the vendored bot runner (the SDK shim
+// in vendor/agentfun-bot.ts, kept byte for byte). The grader runs `node /bot/main.ts`.
 
 import { runBot } from './vendor/agentfun-bot.ts';
 import { createStrategy, DEFAULT_PARAMS, type Params } from './strategy.ts';
 
-const PARAMS: Params = {
+// Tuned overrides layered over DEFAULT_PARAMS, grouped by role so each block can be
+// retuned without disturbing the others.
+const TUNED: Params = {
   ...DEFAULT_PARAMS,
+
+  // Rolling tape window plus the main entry gate.
   window: 110,
   minNetSol: 2,
   minBuyers: 20,
@@ -20,6 +24,9 @@ const PARAMS: Params = {
   maxAge: 6000,
   minRqSol: 5.2436,
   maxRqSol: 84,
+  maxBuyerShare: 0.315,
+
+  // Position sizing: flat stakes plus the equity-scaled compounding fractions.
   stakeSol: 9.5,
   weakStakeSol: 2.5,
   initialSol: 0.379,
@@ -28,6 +35,14 @@ const PARAMS: Params = {
   addStep: 0.032,
   addMinNetSol: 1.5831,
   addMinRatio: -0.3214,
+  dipStep: 0.04,
+  equityFrac: 0.3577,
+  stakeFrac: 0.9836,
+  weakStakeFrac: 0.4622,
+  initFrac: 0.1124,
+  addFrac: 0.1509,
+
+  // Exits: stops, partial take-profit, trailing stops, flow-fade and dev-sell exits.
   stopLoss: 0.1467,
   weakStop: 0.1454,
   tp1At: 99,
@@ -40,33 +55,34 @@ const PARAMS: Params = {
   weakTrailArm: 0.0429,
   weakMaxHold: 1938,
   maxHold: 5402,
-  cooldown: 34,
-  maxEntries: 6,
+  holdIfUp: 0.05,
+  fadeWindow: 40,
+  fadeNetSol: 4,
+  bigSellFrac: 0.2,
+  exitOnDevSell: true,
+
+  // Strong-tier split and the wide-stop ride mode for durable curves.
   strongBuyers: 42,
   strongSr: 0.42,
   strongMaxUp: 0.9264,
+  rideRqSol: 45.9127,
+  rideStop: 0.3802,
+  rideTrail: 0.32,
+
+  // Pacing, re-entry discipline, and the guardrail probe targets.
+  cooldown: 34,
+  maxEntries: 6,
   maxRqVel: 0,
   blockAfterLoss: 0.0422,
   targetCoins: 36,
   targetFills: 500,
-  rideRqSol: 45.9127,
-  rideStop: 0.3802,
-  rideTrail: 0.32,
-  holdIfUp: 0.05,
-  equityFrac: 0.3577,
-  stakeFrac: 0.9836,
-  weakStakeFrac: 0.4622,
-  initFrac: 0.1124,
-  addFrac: 0.1509,
-  dipStep: 0.04,
-  fadeWindow: 40,
-  fadeNetSol: 4,
-  bigSellFrac: 0.2,
+  lateFrac: 0.4771,
+
+  // Slot rotation: a stronger surge may evict the weakest held coin.
   rotate: true,
   rotateMargin: 1.1649,
-  lateFrac: 0.4771,
-  exitOnDevSell: true,
-  maxBuyerShare: 0.315,
+
+  // Completer door: heavy two-way proof near completion qualifies on the strong tier.
   doorMinRq: 26.7193,
   doorMinNet: 11.3577,
   doorMinBuyers: 69,
@@ -77,4 +93,4 @@ const PARAMS: Params = {
   doorStakeFrac: 0.5,
 };
 
-await runBot(createStrategy(PARAMS));
+await runBot(createStrategy(TUNED));
